@@ -30,7 +30,7 @@ module ToolSchema
              when :array
                item = param[:item_type]
                if item && scalar_type?(item[:type])
-                 wrapper.array(scalar_symbol(item[:type]))
+                 scalar_array(wrapper, item)
                elsif item&.dig(:type) == :object
                  wrapper.array(:hash) do
                    (item[:children] || []).each do |child|
@@ -41,15 +41,38 @@ module ToolSchema
                  wrapper.array(:any)
                end
              else
-               wrapper.value(scalar_symbol(param[:type]))
+               type = scalar_type(param[:type])
+               param[:nullable] ? wrapper.maybe(type) : wrapper.value(type)
              end
 
       node.description(param[:description]) if param[:description]
     end
 
+    sig { params(wrapper: T.untyped, item: T::Hash[Symbol, T.untyped]).returns(T.untyped) }
+    def self.scalar_array(wrapper, item)
+      return wrapper.array(scalar_type(item[:type])) unless item[:type] == :number && item[:nullable]
+
+      # array(type.optional) still infers a float-only predicate. Use the same
+      # implication as Dry::Schema's maybe so null appears in items.type.
+      numbers = Dry::Types['strict.array'].of(number_type.optional)
+      wrapper.type(numbers).value(:array?).each { (!nil?) > float? }
+    end
+
+    # Dry::Schema emits JSON number for :float but rejects integers. FastMCP
+    # validates this copy and passes the original arguments to the service.
+    sig { returns(T.untyped) }
+    def self.number_type
+      Dry::Types['strict.float'].constructor { |value| value.is_a?(Integer) ? value.to_f : value }
+    end
+
     sig { params(type: T.untyped).returns(T::Boolean) }
     def self.scalar_type?(type)
-      %i[string integer float boolean any].include?(type)
+      %i[string integer float number boolean any].include?(type)
+    end
+
+    sig { params(type: T.untyped).returns(T.untyped) }
+    def self.scalar_type(type)
+      type == :number ? number_type : scalar_symbol(type)
     end
 
     sig { params(type: T.untyped).returns(Symbol) }

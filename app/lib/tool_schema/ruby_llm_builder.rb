@@ -41,6 +41,8 @@ module ToolSchema
         else
           ctx.array(name)
         end
+      when :number
+        ctx.number(name, required: param[:required], description: param[:description])
       when :any
         ctx.object(name, description: param[:description]) do
           additional_properties true
@@ -53,7 +55,7 @@ module ToolSchema
 
     sig { params(type: T.untyped).returns(T::Boolean) }
     def self.scalar_type?(type)
-      %i[string integer float boolean].include?(type)
+      %i[string integer float number boolean].include?(type)
     end
 
     sig { params(type: T.untyped).returns(Symbol) }
@@ -61,7 +63,7 @@ module ToolSchema
       case type
       when :string then :string
       when :integer then :integer
-      when :float then :number  # RubyLLM uses `number` not `float`
+      when :float, :number then :number  # RubyLLM uses `number` not `float`
       when :boolean then :boolean
       else :any
       end
@@ -71,7 +73,7 @@ module ToolSchema
     def self.scalar_method(type)
       case type
       when :integer then :integer
-      when :float then :number  # RubyLLM uses `number` not `float`
+      when :float, :number then :number  # RubyLLM uses `number` not `float`
       when :boolean then :boolean
       else :string
       end

@@ -54,6 +54,7 @@ module ToolSchema
                  { type: :any }
                end
 
+      mapped[:nullable] = nilable if mapped[:type] == :number
       mapped.merge(required: !nilable)
     end
 
@@ -111,6 +112,8 @@ module ToolSchema
         { type: :string }
       when 'Integer'
         { type: :integer }
+      when 'Numeric'
+        { type: :number }
       when 'Float'
         { type: :float }
       when 'TrueClass', 'FalseClass'
