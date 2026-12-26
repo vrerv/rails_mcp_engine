@@ -1,3 +1,8 @@
+## v0.5.1 (2026-12-26)
+
+### Changes
+- c3a22ae fix: expose Sorbet Numeric parameters as JSON numbers (#21)
+
 ## v0.5.0 (2026-10-14)
 
 ### Changes
