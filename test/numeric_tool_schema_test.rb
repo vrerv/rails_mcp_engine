@@ -18,6 +18,19 @@ class NumericToolSchemaTest < Minitest::Test
     end
   end
 
+  class NullableValuesService
+    extend T::Sig
+    extend ToolMeta
+
+    tool_name 'nullable_values'
+    tool_description 'Return nullable numbers'
+
+    sig { params(values: T::Array[T.nilable(Numeric)]).returns(T::Array[T.nilable(Numeric)]) }
+    def call(values:)
+      values
+    end
+  end
+
   def setup
     @schema = ToolSchema::Builder.build(ProgressService)
     @tool = ToolSchema::FastMcpFactory.build(ProgressService, @schema)
@@ -46,6 +59,27 @@ class NumericToolSchemaTest < Minitest::Test
       result, = @tool.new.call_with_schema_validation!(**@args, progress: value)
       assert_same value, result.last
     end
+  end
+
+  def nullable_tool
+    schema = ToolSchema::Builder.build(NullableValuesService)
+    ToolSchema::FastMcpFactory.build(NullableValuesService, schema)
+  end
+
+  def test_fast_mcp_nullable_number_items
+    tool = nullable_tool
+    values = [1, nil, 0.5]
+    assert_equal %w[null number], tool.input_schema_to_json.dig(:properties, :values, :items, :type).sort
+    result, = tool.new.call_with_schema_validation!(values: values)
+    assert_equal values, result
+    assert_instance_of Integer, result.first
+  end
+
+  def test_fast_mcp_array_nullability
+    tool = nullable_tool
+    refute tool.input_schema.call(values: nil).success?
+    refute tool.input_schema.call(values: [nil, {}]).success?
+    refute @tool.input_schema.call(**@args, values: [nil]).success?
   end
 
   def test_fast_mcp_rejects_invalid_values
